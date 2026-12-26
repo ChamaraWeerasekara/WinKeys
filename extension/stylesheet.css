@@ -1,0 +1,24 @@
+.winkeys-resources {
+    spacing: 0.5em;
+    font-feature-settings: "tnum";
+}
+
+.winkeys-reading {
+    spacing: 0.35em;
+}
+
+/* Fixed widths, so the top bar does not move when the numbers change. */
+.winkeys-percent {
+    width: 2.7em;
+    text-align: left;
+}
+
+.winkeys-rate {
+    width: 5em;
+    text-align: left;
+}
+
+/* Readable on both the white and the black top bar. */
+.winkeys-high {
+    color: #e8590c;
+}

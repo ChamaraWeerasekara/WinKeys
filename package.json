@@ -1,0 +1,10 @@
+{
+  "name": "winkeys",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:shell": "tests/shell/run.sh",
+    "test:install": "tests/install.sh"
+  }
+}

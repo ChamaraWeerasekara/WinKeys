@@ -1,0 +1,25 @@
+[/]
+app-picker-layout=[{'org.gnome.Calculator.desktop': <{'position': <0>}>, 'firmware-updater_firmware-updater.desktop': <{'position': <1>}>, 'gnome-language-selector.desktop': <{'position': <2>}>, 'org.gnome.clocks.desktop': <{'position': <3>}>, 'net.nokyan.Resources.desktop': <{'position': <4>}>, 'desktop-security-center_desktop-security-center.desktop': <{'position': <5>}>, 'update-manager.desktop': <{'position': <6>}>, 'org.gnome.Settings.desktop': <{'position': <7>}>, 'org.gnome.Ptyxis.desktop': <{'position': <8>}>, 'org.gnome.TextEditor.desktop': <{'position': <9>}>, 'org.gnome.Characters.desktop': <{'position': <10>}>, 'Utilities': <{'position': <11>}>, 'System': <{'position': <12>}>, 'org.gnome.Yelp.desktop': <{'position': <13>}>, 'firefox_firefox.desktop': <{'position': <14>}>, 'brave_brave.desktop': <{'position': <15>}>, 'teams-for-linux_teams-for-linux.desktop': <{'position': <16>}>, 'zed_zed.desktop': <{'position': <17>}>, 'snap-store_snap-store.desktop': <{'position': <18>}>}]
+enabled-extensions=['ding@rastersoft.com', 'ubuntu-dock@ubuntu.com', 'tiling-assistant@ubuntu.com', 'snapd-search-provider@canonical.com', 'web-search-provider@ubuntu.com']
+favorite-apps=['org.gnome.Nautilus.desktop']
+last-selected-power-profile='performance'
+welcome-dialog-last-shown-version='50.1'
+
+[extensions/dash-to-dock]
+dash-max-icon-size=64
+dock-fixed=false
+extend-height=false
+
+[extensions/ding]
+check-x11wayland=true
+show-home=false
+start-corner='top-right'
+
+[extensions/tiling-assistant]
+focus-hint-color='rgb(211,70,21)'
+last-version-installed=54
+overridden-settings={'org.gnome.mutter.edge-tiling': <@mb nothing>, 'org.gnome.mutter.keybindings.toggle-tiled-left': <@mb nothing>, 'org.gnome.mutter.keybindings.toggle-tiled-right': <@mb nothing>}
+tiling-popup-all-workspace=true
+
+[world-clocks]
+locations=@av []
