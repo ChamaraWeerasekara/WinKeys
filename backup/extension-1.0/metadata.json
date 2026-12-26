@@ -1,7 +1,0 @@
-{
-  "uuid": "winkeys@local",
-  "name": "Winkeys",
-  "description": "Keyboard window tiling, monitor moves and app launching, driven by ~/.config/winkeys/config.json",
-  "shell-version": ["50"],
-  "version-name": "1.0"
-}

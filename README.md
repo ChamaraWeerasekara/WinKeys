@@ -40,7 +40,6 @@ to `~/.config/winkeys/config.json`, next to `"keys"`:
 
 - `./install.sh`, then log out and back in. It frees the GNOME shortcuts Winkeys replaces.
 - `./uninstall.sh` puts those shortcuts back.
-- Your shortcuts from before Winkeys are also in `backup/`, with version 1.0 of the extension.
 - After changing the extension's code, log out and back in to load it.
 
 ## Test
