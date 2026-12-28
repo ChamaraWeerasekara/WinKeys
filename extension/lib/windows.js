@@ -32,8 +32,9 @@ function place(window, {x, y, width, height}) {
 }
 
 export class WindowActions {
-    constructor() {
+    constructor(cursor) {
         this.sizes = [];
+        this._cursor = cursor;
         this._tiles = new WeakMap();
     }
 
@@ -73,8 +74,11 @@ export class WindowActions {
         if (to < 0)
             return;
 
+        // The cursor goes where the window will be, as apps resize a moment later.
+        const toArea = window.get_work_area_for_monitor(to);
         if (window.is_maximized()) {
             window.move_to_monitor(to);
+            this._cursor.moveTo(toArea);
             return;
         }
 
@@ -83,10 +87,15 @@ export class WindowActions {
         const fromArea = window.get_work_area_for_monitor(from);
 
         window.move_to_monitor(to);
-        if (tile)
-            this._applyTile(window, tile.side, tile.sizeIndex);
-        else if (window.allows_resize())
-            place(window, moveFloating(frame, fromArea, window.get_work_area_for_monitor(to)));
+        if (tile) {
+            this._cursor.moveTo(this._applyTile(window, tile.side, tile.sizeIndex));
+        } else if (window.allows_resize()) {
+            const target = moveFloating(frame, fromArea, toArea);
+            place(window, target);
+            this._cursor.moveTo(target);
+        } else {
+            this._cursor.moveTo(window.get_frame_rect());
+        }
     }
 
     _applyTile(window, side, sizeIndex) {
@@ -94,6 +103,7 @@ export class WindowActions {
         const target = tileRect(area, side, this.sizes[sizeIndex]);
         this._tiles.set(window, {side, sizeIndex, target, time: Date.now()});
         place(window, target);
+        return target;
     }
 
     _currentTile(window) {

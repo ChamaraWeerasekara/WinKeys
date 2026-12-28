@@ -293,6 +293,175 @@ async function config() {
     });
 }
 
+const cursor = () => global.get_pointer().slice(0, 2);
+const middle = r => [r.x + r.width / 2, r.y + r.height / 2];
+let mouse;
+
+async function moveMouse(x, y) {
+    mouse.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
+    await sleep(200);
+    expectCursor([x, y]);
+}
+
+function expectCursor([x, y]) {
+    const [cx, cy] = cursor();
+    expect(Math.abs(cx - x) <= 2 && Math.abs(cy - y) <= 2, `wanted the cursor at ${x},${y}, got ${cx},${cy}`);
+}
+
+function expectCursorOn(title, monitor) {
+    expect(focus()?.title.startsWith(title), `focused: ${focus()?.title}`);
+    expect(focus().get_monitor() === monitor, `the window is on monitor ${focus().get_monitor()}`);
+    expectCursor(middle(focus().get_frame_rect()));
+    expect(global.display.get_current_monitor() === monitor, `cursor on monitor ${global.display.get_current_monitor()}`);
+}
+
+// Web has two windows. Term, which is already open, has one.
+async function openWeb() {
+    await press('a');
+    await waitFor('two windows', () => focus()?.title?.startsWith('test.winkeys.Web') &&
+        Shell.AppSystem.get_default().lookup_app('test.winkeys.Web.desktop').get_n_windows() === 2);
+    await sleep(500);
+    return focus();
+}
+
+function addMouse() {
+    mouse = global.stage.context.get_backend().get_default_seat()
+        .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+}
+
+// The cursor goes along when the keyboard switches or moves windows.
+async function cursorFollows() {
+    addMouse();
+    const term = focus();
+    let web;
+
+    await check('the cursor goes to a window that just opened', async () => {
+        expectCursorOn('test.winkeys.Term', start);
+        web = await openWeb();
+        expectCursorOn('test.winkeys.Web', web.get_monitor());
+    });
+    await check('it follows focus between side by side windows on one monitor', async () => {
+        if (web.get_monitor() !== start)
+            await press(back, {shift: true});
+        await press('l');
+        await press('s');
+        await press('h');
+        for (const [window, key] of [[web, 'Tab'], [term, 's'], [web, 'Tab']]) {
+            await press(key);
+            expect(focus() === window, `focused: ${focus()?.title}`);
+            expectCursorOn(window.title, start);
+        }
+    });
+    await check('it follows focus between maximized windows on one monitor', async () => {
+        await press('d');
+        await press('s');
+        await press('d');
+        const a = area(start);
+        await moveMouse(a.x + 50, a.y + 50);
+        await press('Tab');
+        expect(focus() === web, `focused: ${focus()?.title}`);
+        expectCursorOn(web.title, start);
+        await press('d');
+        await press('s');
+        await press('d');
+    });
+    await check('it goes with a window to the other monitor and back', async () => {
+        for (const change of [null, 'd', 'float']) {
+            if (change === 'd')
+                await press('d');
+            if (change === 'float') {
+                await press('d');
+                const a = area(start);
+                focus().move_resize_frame(true, a.x + 100, a.y + 80, 600, 400);
+                await sleep(500);
+            }
+            await press(toOther, {shift: true});
+            expectCursorOn(term.title, other);
+            await press(back, {shift: true});
+            expectCursorOn(term.title, start);
+        }
+    });
+    await check('it follows focus between monitors', async () => {
+        await press(toOther, {shift: true});
+        for (const [window, key, monitor] of [[web, 'Tab', start], [term, 's', other], [web, 'Tab', start]]) {
+            await press(key);
+            expect(focus() === window, `focused: ${focus()?.title}`);
+            expectCursorOn(window.title, monitor);
+        }
+    });
+}
+
+// The cursor stays put when the mouse is in use.
+async function mouseUse() {
+    addMouse();
+    const term = focus();
+    // Term on one monitor and Web on the other, so neither covers the other.
+    await openWeb();
+    await press('s');
+    await press(toOther, {shift: true});
+    await press('Tab');
+
+    await check('clicking a window focuses it and leaves the cursor there', async () => {
+        expect(focus().get_monitor() === start && term.get_monitor() === other,
+            `Web is on monitor ${focus().get_monitor()}, Term on ${term.get_monitor()}`);
+        const f = term.get_frame_rect();
+        const spot = [f.x + 60, f.y + f.height - 60];
+        await moveMouse(...spot);
+        for (const state of [Clutter.ButtonState.PRESSED, Clutter.ButtonState.RELEASED]) {
+            mouse.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, state);
+            await sleep(60);
+        }
+        await sleep(400);
+        expect(focus() === term, `focused: ${focus()?.title}`);
+        expectCursor(spot);
+    });
+    await check('it follows when a window closes by itself, unless the mouse was used', async () => {
+        const app = Shell.AppSystem.get_default().lookup_app('test.winkeys.Web.desktop');
+        for (const mouseUsed of [false, true]) {
+            await press('a');
+            const closing = focus();
+            expect(closing.title.startsWith('test.winkeys.Web'), `focused: ${closing.title}`);
+            const spot = middle(closing.get_frame_rect()).map(n => n + 30);
+            if (mouseUsed)
+                await moveMouse(...spot);
+            const left = app.get_n_windows() - 1;
+            closing.delete(global.get_current_time());
+            await waitFor('the window to close', () => app.get_n_windows() === left && focus() && focus() !== closing);
+            await sleep(500);
+            if (mouseUsed)
+                expectCursor(spot);
+            else
+                expectCursorOn('test.winkeys', focus().get_monitor());
+        }
+        // Bring Web back for the next checks.
+        await openWeb();
+        await press('s');
+    });
+    await check('opening and closing the overview leaves it alone', async () => {
+        const a = area(start);
+        const spot = [a.x + 40, a.y + a.height - 40];
+        await moveMouse(...spot);
+        for (const action of ['show', 'hide']) {
+            // A key press first, so this is not skipped as mouse use.
+            await press('F9');
+            Main.overview[action]();
+            await sleep(900);
+        }
+        expect(focus() === term, `focused: ${focus()?.title}`);
+        expectCursor(spot);
+    });
+    await check('turning the extension off stops it, and on brings it back', async () => {
+        await turn('off');
+        const before = cursor();
+        await press('Tab');
+        expect(focus() !== term, 'Alt+Tab did not switch');
+        expectCursor(before);
+        await turn('on');
+        await press('Tab');
+        expectCursorOn(term.title, other);
+    });
+}
+
 const indicator = () => Main.panel.statusArea.winkeys;
 
 // Every piece of text visible in the top bar item, in order.
@@ -392,7 +561,7 @@ async function resources() {
 export async function run() {
     try {
         await setUp();
-        await {apps, tiling, monitors, config, resources}[GLib.getenv('WINKEYS_PART')]();
+        await {apps, tiling, monitors, cursor: cursorFollows, mouse: mouseUse, config, resources}[GLib.getenv('WINKEYS_PART')]();
     } catch (error) {
         results.push(`FAIL the test stopped early: ${error.message}`);
     }

@@ -7,6 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {launchOrFocus} from './lib/apps.js';
 import {DEFAULT_RESOURCES, parseConfig} from './lib/config.js';
+import {CursorFollower} from './lib/cursor.js';
 import {KeyGrabber} from './lib/keys.js';
 import {addResourceIndicator} from './lib/panel.js';
 import {WindowActions} from './lib/windows.js';
@@ -16,7 +17,8 @@ const RELOAD_DELAY_MS = 200;
 
 export default class WinkeysExtension extends Extension {
     enable() {
-        this._windows = new WindowActions();
+        this._cursor = new CursorFollower();
+        this._windows = new WindowActions(this._cursor);
         this._keys = new KeyGrabber();
         this._resources = addResourceIndicator();
         this._resources.apply(DEFAULT_RESOURCES);
@@ -38,9 +40,11 @@ export default class WinkeysExtension extends Extension {
 
         this._monitor?.cancel();
         this._keys?.destroy();
+        this._cursor?.destroy();
         this._resources?.destroy();
         this._monitor = null;
         this._keys = null;
+        this._cursor = null;
         this._resources = null;
         this._windows = null;
         this._file = null;

@@ -12,6 +12,10 @@ It is a small GNOME Shell extension.
 | `Alt+S` | Warp: launch it, focus it, or go to its next window |
 | `Alt+A` | Brave: same |
 
+The mouse cursor follows the keyboard: when you switch windows, on the same monitor or another one, it moves to
+the middle of the window you switched to. This includes `Alt+Tab`, and moving a window to another monitor.
+Clicking a window leaves the cursor where it is.
+
 ## Change the keys
 
 Edit `~/.config/winkeys/config.json`. It reloads when you save, and a notification tells you if a key is wrong.

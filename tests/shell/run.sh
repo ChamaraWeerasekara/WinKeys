@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests the extension in headless GNOME Shells, each with two virtual monitors.
 # Each has its own home folder, settings and message bus, so your desktop is not touched.
-# Usage: run.sh          every part, two at a time
-#        run.sh tiling   one part: apps, tiling, monitors, config or resources
+# Usage: run.sh          every part, up to three at a time
+#        run.sh tiling   one part: apps, tiling, monitors, cursor, mouse, config or resources
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -11,14 +11,18 @@ if [ $# -eq 0 ]; then
     out=$(mktemp -d)
     trap 'rm -rf "$out"' EXIT
     status=0
-    # Two at a time: each shell draws in software, so more would slow each other down.
-    for pair in "apps monitors" "tiling config"; do
-        read -r first second <<< "$pair"
-        "$0" "$first" > "$out/$first" 2>&1 & one=$!
-        "$0" "$second" > "$out/$second" 2>&1 & two=$!
-        wait $one || status=1
-        wait $two || status=1
-        printf '== %s\n%s\n== %s\n%s\n' "$first" "$(<"$out/$first")" "$second" "$(<"$out/$second")"
+    # Three at a time at most: each shell draws in software, so more would slow each other down.
+    for group in "apps monitors cursor" "tiling config mouse"; do
+        jobs=()
+        for part in $group; do
+            "$0" "$part" > "$out/$part" 2>&1 & jobs+=($!)
+        done
+        for job in "${jobs[@]}"; do
+            wait "$job" || status=1
+        done
+        for part in $group; do
+            printf '== %s\n%s\n' "$part" "$(<"$out/$part")"
+        done
     done
     # On its own, because it measures the computer's CPU load.
     echo "== resources"
